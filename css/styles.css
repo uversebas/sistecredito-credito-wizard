@@ -1,0 +1,751 @@
+:root {
+  --brand-blue: #1b3e8c;
+  --brand-green: #39b44a;
+  --brand-green-dark: #2e9a3d;
+  --brand-green-light: #eaf7ec;
+  --brand-green-soft: #d8f0dc;
+  --text-main: #1f2430;
+  --text-muted: #6b7280;
+  --border-color: #e2e5e0;
+  --disabled-bg: #e4e7e0;
+  --disabled-text: #9aa08f;
+  --danger-bg: #fdecec;
+  --warning-bg: #fff7e6;
+  --warning-border: #f5dca3;
+  --warning-text: #8a5a00;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f4f5f2;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text-main);
+  padding: 32px 16px;
+}
+
+.wizard-card {
+  width: 100%;
+  max-width: 560px;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 36px 36px 40px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+}
+
+.wizard-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.logo {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.logo-siste {
+  color: var(--brand-blue);
+}
+
+.logo-credito {
+  color: var(--brand-green);
+}
+
+.progress-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.progress-segment {
+  flex: 1;
+  height: 6px;
+  border-radius: 4px;
+  background: var(--disabled-bg);
+}
+
+.progress-segment.active {
+  background: var(--brand-green);
+}
+
+.step-label {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-bottom: 24px;
+}
+
+.step-title {
+  font-size: 22px;
+  margin: 0 0 22px;
+}
+
+.field-label {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.input-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.select,
+.input {
+  font-size: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: #fff;
+  color: var(--text-main);
+  font-family: inherit;
+}
+
+.select:focus,
+.input:focus {
+  outline: none;
+  border-color: var(--brand-green);
+}
+
+.tipo-documento {
+  width: 110px;
+  flex-shrink: 0;
+}
+
+.numero-documento {
+  flex: 1;
+  min-width: 0;
+}
+
+.fuente-select,
+.frequency-select,
+.valor-credito {
+  width: 100%;
+  margin-bottom: 22px;
+}
+
+.field-error {
+  color: #c0392b;
+  font-size: 14px;
+  margin: -14px 0 18px;
+}
+
+.info-banner {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  background: #eaf1fb;
+  color: #1b3e8c;
+  font-size: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  margin-bottom: 22px;
+}
+
+.info-icon {
+  color: var(--brand-green);
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.step-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.step-actions-center {
+  justify-content: center;
+}
+
+.btn {
+  flex: 1;
+  padding: 15px 20px;
+  border-radius: 26px;
+  border: none;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-secondary {
+  background: var(--disabled-bg);
+  color: var(--text-main);
+}
+
+.btn-secondary:hover {
+  background: #d7dbd1;
+}
+
+.btn-primary {
+  background: var(--brand-green);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--brand-green-dark);
+}
+
+.btn-primary:disabled {
+  background: var(--brand-green-soft);
+  color: #fff;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+/* Paso 2 */
+.purchase-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--brand-green-light);
+  border: 1px solid var(--brand-green-soft);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 24px;
+}
+
+.purchase-icon {
+  font-size: 24px;
+}
+
+.purchase-info {
+  flex: 1;
+}
+
+.purchase-label {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.purchase-value {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.tooltip-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.tooltip-text {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: 130%;
+  width: 190px;
+  background: #1f2430;
+  color: #fff;
+  font-size: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  line-height: 1.35;
+  z-index: 5;
+}
+
+.tooltip-wrap:hover .tooltip-text {
+  display: block;
+}
+
+/* Card "sin oferta disponible" */
+.no-offer-card {
+  text-align: center;
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  border-radius: 14px;
+  padding: 28px 24px;
+  margin-bottom: 4px;
+}
+
+.no-offer-icon {
+  font-size: 30px;
+  margin-bottom: 10px;
+}
+
+.no-offer-title {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--warning-text);
+  margin: 0 0 8px;
+}
+
+.no-offer-text {
+  font-size: 14.5px;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* Tabs de experiencias */
+.experience-tabs {
+  display: flex;
+  gap: 4px;
+  background: #f4f5f2;
+  padding: 5px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+}
+
+.exp-tab {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 10px 6px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.exp-tab.active {
+  background: #fff;
+  color: var(--text-main);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.experience-panel[hidden] {
+  display: none;
+}
+
+.fees-question {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.fee-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fee-card {
+  border: 1.5px solid var(--border-color);
+  border-radius: 14px;
+  padding: 16px 18px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  position: relative;
+}
+
+.fee-card:hover {
+  border-color: #b9c2b4;
+}
+
+.fee-card.selected {
+  border-color: var(--brand-green);
+  background: var(--brand-green-light);
+}
+
+.fee-card.no-interest {
+  border-color: var(--brand-green-dark);
+}
+
+.fee-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.fee-card-label {
+  font-size: 15.5px;
+}
+
+.fee-card-value {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.no-interest-badge {
+  display: inline-block;
+  background: var(--brand-green);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-top: 8px;
+}
+
+.fee-detail {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fee-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  font-size: 15px;
+}
+
+.fee-detail-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-main);
+}
+
+.fee-detail-value {
+  text-align: right;
+}
+
+.fee-detail-value .primary-rate {
+  font-weight: 700;
+}
+
+.fee-detail-value .secondary-rate {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Experiencia: Tabla */
+.fee-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+}
+
+.fee-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.fee-table th {
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: 600;
+  padding: 12px;
+  border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.fee-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.fee-row {
+  cursor: pointer;
+}
+
+.fee-row:last-child td {
+  border-bottom: none;
+}
+
+.fee-row:hover {
+  background: #f7f8f5;
+}
+
+.fee-row.selected {
+  background: var(--brand-green-light);
+}
+
+.fee-row .no-interest-text {
+  color: var(--brand-green-dark);
+  font-weight: 700;
+}
+
+/* Experiencia: Deslizador */
+.slider-summary {
+  text-align: center;
+  font-size: 19px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.slider-summary .no-interest-badge {
+  margin-top: 0;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.slider-no-interest {
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.fee-slider {
+  width: 100%;
+  height: 24px;
+  margin: 16px 0 4px;
+  accent-color: var(--brand-green);
+}
+
+.slider-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 18px;
+}
+
+.slider-detail {
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Experiencia: Pastillas */
+.fee-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.fee-chip {
+  border: 1.5px solid var(--border-color);
+  background: #fff;
+  border-radius: 999px;
+  padding: 11px 18px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text-main);
+}
+
+.fee-chip.no-interest {
+  border-color: var(--brand-green-dark);
+  color: var(--brand-green-dark);
+}
+
+.fee-chip.selected {
+  border-color: var(--brand-green);
+  background: var(--brand-green);
+  color: #fff;
+}
+
+.chip-detail {
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chip-detail-empty {
+  color: var(--text-muted);
+  font-size: 14.5px;
+  text-align: center;
+  padding: 8px 0;
+}
+
+/* Paso 3 - OTP */
+.otp-text {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+
+.otp-phone {
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-align: center;
+  font-size: 17px;
+  margin: 20px 0 24px;
+}
+
+.otp-inputs {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 22px;
+}
+
+.otp-box {
+  flex: 1 1 44px;
+  max-width: 58px;
+  min-width: 0;
+  height: 58px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-color);
+}
+
+.otp-box:focus {
+  outline: none;
+  border-color: var(--brand-green);
+}
+
+.btn-resend {
+  display: block;
+  margin: 0 auto 10px;
+  background: var(--disabled-bg);
+  color: var(--text-muted);
+  border: none;
+  border-radius: 20px;
+  padding: 10px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: not-allowed;
+  font-family: inherit;
+}
+
+.btn-resend.enabled {
+  cursor: pointer;
+  color: var(--brand-blue);
+  background: #eaf1fb;
+}
+
+/* Paso 4 - Confirmación */
+#step-4 {
+  text-align: center;
+}
+
+.success-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--brand-green);
+  color: #fff;
+  font-size: 36px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px auto 18px;
+}
+
+.success-title {
+  margin-bottom: 8px;
+}
+
+.success-subtitle {
+  color: var(--text-muted);
+  font-size: 15px;
+  margin: 0 0 24px;
+  line-height: 1.45;
+}
+
+.summary-card {
+  text-align: left;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.summary-row strong {
+  color: var(--text-main);
+  font-size: 15.5px;
+}
+
+.summary-total {
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-color);
+}
+
+.summary-total strong {
+  color: var(--brand-green-dark);
+  font-size: 17px;
+}
+
+.summary-ref strong {
+  font-size: 14px;
+  font-family: "Courier New", monospace;
+}
+
+/* Responsive: pantallas pequeñas (celulares angostos) */
+@media (max-width: 420px) {
+  .wizard-card {
+    padding: 24px 20px 28px;
+    border-radius: 16px;
+  }
+
+  .step-title {
+    font-size: 20px;
+  }
+
+  .logo {
+    font-size: 26px;
+  }
+}
+
+/* Responsive: pantallas anchas (tablet/escritorio) — la card crece y
+   la experiencia de Tarjetas pasa a mostrarse en dos columnas */
+@media (min-width: 720px) {
+  body {
+    padding: 48px 24px;
+  }
+
+  .wizard-card {
+    max-width: 760px;
+    padding: 48px 56px 56px;
+  }
+
+  .logo {
+    font-size: 32px;
+  }
+
+  .step-title {
+    font-size: 24px;
+  }
+
+  .fee-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+
+  .fee-card.expanded {
+    grid-column: 1 / -1;
+  }
+
+  .fee-chips {
+    gap: 12px;
+  }
+
+  .fee-chip {
+    padding: 12px 22px;
+  }
+
+  .otp-box {
+    max-width: 66px;
+    height: 66px;
+    font-size: 24px;
+  }
+
+  .step-actions .btn {
+    flex: 0 1 220px;
+  }
+}

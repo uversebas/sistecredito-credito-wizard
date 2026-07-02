@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistecrédito - Solicitud de crédito</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="wizard-card">
+    <header class="wizard-header">
+      <div class="logo"><span class="logo-siste">siste</span><span class="logo-credito">crédito</span></div>
+    </header>
+
+    <div class="progress-bar" id="progressBar">
+      <div class="progress-segment" data-segment="1"></div>
+      <div class="progress-segment" data-segment="2"></div>
+      <div class="progress-segment" data-segment="3"></div>
+      <div class="progress-segment" data-segment="4"></div>
+    </div>
+    <div class="step-label" id="stepLabel">Paso 1/4</div>
+
+    <!-- Paso 1: Documento -->
+    <section class="step" id="step-1">
+      <h2 class="step-title">1. Confirma tu documento</h2>
+
+      <label class="field-label" for="tipoDocumento">Documento de identidad</label>
+      <div class="input-row">
+        <select id="tipoDocumento" class="select tipo-documento">
+          <option value="C.C.">C.C.</option>
+          <option value="C.E.">C.E.</option>
+          <option value="PAS">Pasaporte</option>
+          <option value="PPT">PPT</option>
+        </select>
+        <input type="text" id="numeroDocumento" class="input numero-documento" value="1128276552" inputmode="numeric">
+      </div>
+
+      <div class="info-banner">
+        <span class="info-icon">ⓘ</span>
+        <span>¿No es tu documento? Puedes cambiarlo antes de continuar.</span>
+      </div>
+
+      <label class="field-label" for="valorCredito">Valor del crédito</label>
+      <input type="text" id="valorCredito" class="input valor-credito" placeholder="$0" inputmode="numeric">
+
+      <label class="field-label" for="fuenteSelect">Fuente</label>
+      <select id="fuenteSelect" class="select fuente-select">
+        <option value="" disabled selected>Selecciona una fuente</option>
+        <option value="sistecredito">Sistecredito</option>
+        <option value="sistetienda">Sistetienda</option>
+        <option value="luegopago">Luegopago</option>
+      </select>
+
+      <div class="step-actions">
+        <button class="btn btn-secondary" id="btnVolverTienda">Volver a la tienda</button>
+        <button class="btn btn-primary" id="btnStep1Continuar" disabled>Continuar</button>
+      </div>
+    </section>
+
+    <!-- Paso 2: Cuotas -->
+    <section class="step" id="step-2" hidden>
+      <h2 class="step-title">2. Elige tus cuotas</h2>
+
+      <div class="purchase-box">
+        <div class="purchase-icon">🛍️</div>
+        <div class="purchase-info">
+          <div class="purchase-label">Valor de la compra</div>
+          <div class="purchase-value" id="purchaseValue">$0</div>
+        </div>
+        <div class="tooltip-wrap">
+          <span class="info-icon">ⓘ</span>
+          <span class="tooltip-text">Este es el valor de tu compra en la tienda</span>
+        </div>
+      </div>
+
+      <div class="no-offer-card" id="noOfferCard" hidden>
+        <div class="no-offer-icon">⚠️</div>
+        <p class="no-offer-title">No hay una oferta disponible</p>
+        <p class="no-offer-text">No encontramos una oferta que se ajuste para ti en este momento.</p>
+      </div>
+
+      <div id="offerContent">
+        <div id="frequencyField">
+          <label class="field-label" for="frequencySelect">Frecuencia de pago</label>
+          <select id="frequencySelect" class="select frequency-select"></select>
+        </div>
+
+        <div class="fees-question" id="feesQuestion">¿En cuántas cuotas quieres pagar?</div>
+
+        <div class="experience-tabs" id="experienceTabs">
+          <button type="button" class="exp-tab" data-exp="tarjetas">Tarjetas</button>
+          <button type="button" class="exp-tab" data-exp="tabla">Tabla</button>
+          <button type="button" class="exp-tab" data-exp="deslizador">Deslizador</button>
+          <button type="button" class="exp-tab" data-exp="pastillas">Pastillas</button>
+        </div>
+
+        <div class="experience-panel" id="panel-tarjetas">
+          <div class="fee-list" id="feeListTarjetas"></div>
+        </div>
+
+        <div class="experience-panel" id="panel-tabla">
+          <div class="fee-table-wrap">
+            <table class="fee-table">
+              <thead>
+                <tr>
+                  <th>Cuotas</th>
+                  <th>Valor cuota</th>
+                  <th>Interés</th>
+                  <th>Total a pagar</th>
+                </tr>
+              </thead>
+              <tbody id="feeTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="experience-panel" id="panel-deslizador">
+          <div class="slider-summary" id="sliderSummary"></div>
+          <input type="range" id="feeSlider" class="fee-slider" min="1" max="1" value="1" step="1">
+          <div class="slider-scale" id="sliderScale"></div>
+          <div class="slider-detail" id="sliderDetail"></div>
+        </div>
+
+        <div class="experience-panel" id="panel-pastillas">
+          <div class="fee-chips" id="feeChips"></div>
+          <div class="chip-detail" id="chipDetail"></div>
+        </div>
+      </div>
+
+      <div class="step-actions">
+        <button class="btn btn-secondary" id="btnStep2Volver">Volver</button>
+        <button class="btn btn-primary" id="btnStep2Continuar" disabled>Continuar</button>
+      </div>
+    </section>
+
+    <!-- Paso 3: OTP -->
+    <section class="step" id="step-3" hidden>
+      <h2 class="step-title">3. Confirma tu compra</h2>
+      <p class="otp-text">Ingresa el código que recibirás por <strong>WhatsApp</strong>.</p>
+      <p class="otp-phone">+57*******309</p>
+
+      <div class="otp-inputs" id="otpInputs">
+        <input type="text" maxlength="1" class="otp-box" data-index="0" inputmode="numeric">
+        <input type="text" maxlength="1" class="otp-box" data-index="1" inputmode="numeric">
+        <input type="text" maxlength="1" class="otp-box" data-index="2" inputmode="numeric">
+        <input type="text" maxlength="1" class="otp-box" data-index="3" inputmode="numeric">
+        <input type="text" maxlength="1" class="otp-box" data-index="4" inputmode="numeric">
+        <input type="text" maxlength="1" class="otp-box" data-index="5" inputmode="numeric">
+      </div>
+
+      <button class="btn btn-resend" id="btnResend" disabled>Solicitar nuevo código 0:36</button>
+
+      <div class="step-actions">
+        <button class="btn btn-secondary" id="btnStep3Volver">Volver</button>
+        <button class="btn btn-primary" id="btnConfirmarCredito" disabled>Confirmar crédito</button>
+      </div>
+    </section>
+
+    <!-- Paso 4: Confirmación -->
+    <section class="step" id="step-4" hidden>
+      <div class="success-icon">✓</div>
+      <h2 class="step-title success-title">¡Tu crédito fue aprobado!</h2>
+      <p class="success-subtitle">Ya puedes continuar con tu compra, en breve recibirás la confirmación por WhatsApp.</p>
+
+      <div class="summary-card">
+        <div class="summary-row">
+          <span>Frecuencia de pago</span>
+          <strong id="summaryFrequency">-</strong>
+        </div>
+        <div class="summary-row">
+          <span>Número de cuotas</span>
+          <strong id="summaryFeeCount">-</strong>
+        </div>
+        <div class="summary-row">
+          <span>Valor por cuota</span>
+          <strong id="summaryFeeValue">-</strong>
+        </div>
+        <div class="summary-row summary-total">
+          <span>Valor total a pagar</span>
+          <strong id="summaryTotal">-</strong>
+        </div>
+        <div class="summary-row summary-ref">
+          <span>Número de referencia</span>
+          <strong id="summaryRef">-</strong>
+        </div>
+      </div>
+
+      <div class="step-actions step-actions-center">
+        <button class="btn btn-primary" id="btnVolverTiendaFinal">Volver a la tienda</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/mockData.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
