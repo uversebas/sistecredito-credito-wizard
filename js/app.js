@@ -1,20 +1,22 @@
 // Estado del wizard
 const state = {
   step: 1,
+  transactionId: null,
+  storeId: null,          // tienda de prueba elegida al azar para este proceso
   documento: { tipo: 'C.C.', numero: '1128276552', fuente: '' },
   creditValue: 0,
-  matrixTier: null,       // tier de CREDIT_MATRIX resuelto para fuente+valor
-  frequency: null,        // 'weekly' | 'Biweekly' | 'Monthly'
-  selectedFeeCount: null, // número de cuotas elegido dentro de la frecuencia activa
-  expandedFeeCount: null, // acordeón: qué cuota tiene el detalle abierto (experiencia Tarjetas)
-  activeExperience: 'tarjetas', // 'tarjetas' | 'tabla' | 'deslizador' | 'pastillas'
+  offers: [],             // respuesta de GetCreditOffersSimulation
+  frequency: null,        // frequencyName de la oferta activa
+  selectedOffer: null,    // oferta de state.offers que coincide con state.frequency
+  selectedFeeCount: null, // número de cuotas elegido
+  expandedFeeCount: null, // acordeón: qué cuota tiene el detalle abierto
   otp: ['', '', '', '', '', ''],
-  resendSecondsLeft: 36,
+  resendSecondsLeft: 0,
+  lastCreateResult: null, // respuesta de /api/credit/create
 };
 
 let resendInterval = null;
 const otpBoxes = Array.from(document.querySelectorAll('.otp-box'));
-const EXPERIENCES = ['tarjetas', 'tabla', 'deslizador', 'pastillas'];
 
 // ---------- helpers ----------
 function formatCurrency(value) {
@@ -38,36 +40,61 @@ function getValorCreditoRaw() {
   return digits ? parseInt(digits, 10) : 0;
 }
 
-function getMatrixTier(fuente, valor) {
-  const tiers = CREDIT_MATRIX[fuente];
-  if (!tiers) return null;
-  return tiers.find(t => valor >= t.montoDesde && (t.montoHasta === null || valor <= t.montoHasta)) || null;
+function newTransactionId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
 }
 
-// Calcula el valor de una cuota para n cuotas totales a una frecuencia dada.
-// Si n cae dentro del número de "cuotas sin interés" del tier, el plan completo
-// queda a 0% interés; si no, se amortiza con la tasa periódica de ejemplo.
-function computeFeePlan(n, frequencyKey, creditValue, cuotasSinInteres) {
-  const noInterest = n <= cuotasSinInteres;
-  const periodRate = noInterest ? 0 : DEMO_PERIOD_RATE[frequencyKey];
-  const effectiveAnnualRate = noInterest
-    ? 0
-    : Math.pow(1 + periodRate, PERIODS_PER_YEAR[frequencyKey]) - 1;
+function mappedDocumentType() {
+  return DOCUMENT_TYPE_MAP[state.documento.tipo] || state.documento.tipo;
+}
 
-  const principalPerFee = noInterest
-    ? creditValue / n
-    : (creditValue * periodRate) / (1 - Math.pow(1 + periodRate, -n));
+function mappedSource() {
+  return SOURCE_BY_FUENTE[state.documento.fuente];
+}
 
-  const assurancePerFee = (creditValue * DEMO_ASSURANCE_PERCENTAGE) / n;
+// ---------- errores / carga ----------
+function showStep1Error(msg) {
+  const el = document.getElementById('step1Error');
+  el.textContent = msg;
+  el.hidden = false;
+}
+function hideStep1Error() {
+  document.getElementById('step1Error').hidden = true;
+}
 
-  return {
-    fee: n,
-    totalFeeValue: principalPerFee + assurancePerFee,
-    interestRate: periodRate,
-    effectiveAnnualRate,
-    assurancePercentage: DEMO_ASSURANCE_PERCENTAGE,
-    noInterest
-  };
+function showStep3Error(msg) {
+  const el = document.getElementById('step3Error');
+  el.textContent = msg;
+  el.hidden = false;
+}
+function hideStep3Error() {
+  document.getElementById('step3Error').hidden = true;
+}
+
+function setStep1Loading(loading) {
+  const btn = document.getElementById('btnStep1Continuar');
+  if (loading) {
+    btn.disabled = true;
+    btn.textContent = 'Consultando...';
+  } else {
+    btn.textContent = 'Continuar';
+    validateStep1();
+  }
+}
+
+function setResendLoading(loading) {
+  const btn = document.getElementById('btnResend');
+  if (loading) {
+    btn.disabled = true;
+    btn.textContent = 'Enviando código...';
+  } else {
+    updateResendButton();
+  }
 }
 
 // ---------- navegación ----------
@@ -86,11 +113,7 @@ function goToStep(n) {
   }
 
   if (n === 3) {
-    state.otp = ['', '', '', '', '', ''];
-    otpBoxes.forEach(b => { b.value = ''; });
-    updateOtpConfirmState();
-    startResendTimer();
-    setTimeout(() => otpBoxes[0].focus(), 50);
+    enterStep3();
   } else {
     clearInterval(resendInterval);
   }
@@ -106,21 +129,45 @@ function validateStep1() {
   const fuente = document.getElementById('fuenteSelect').value;
   const valor = getValorCreditoRaw();
 
-  state.creditValue = valor;
-  state.matrixTier = (fuente && valor > 0) ? getMatrixTier(fuente, valor) : null;
-
   document.getElementById('btnStep1Continuar').disabled = !(numero && fuente && valor > 0);
+}
+
+async function handleStep1Continue() {
+  state.documento.tipo = document.getElementById('tipoDocumento').value;
+  state.documento.numero = document.getElementById('numeroDocumento').value.trim();
+  state.documento.fuente = document.getElementById('fuenteSelect').value;
+  state.creditValue = getValorCreditoRaw();
+  state.transactionId = newTransactionId();
+  state.storeId = pickRandomStoreId();
+
+  hideStep1Error();
+  setStep1Loading(true);
+  try {
+    const data = await fetchCreditOffers({
+      documentType: mappedDocumentType(),
+      documentId: state.documento.numero,
+      transactionId: state.transactionId,
+      storeId: state.storeId,
+      creditValue: state.creditValue,
+      source: mappedSource()
+    });
+    state.offers = data || [];
+    goToStep(2);
+  } catch (err) {
+    showStep1Error(err.message);
+  } finally {
+    setStep1Loading(false);
+  }
 }
 
 // ---------- Paso 2: cuotas ----------
 function initStep2() {
-  const tier = state.matrixTier;
   document.getElementById('purchaseValue').textContent = formatCurrency(state.creditValue);
 
   const noOfferCard = document.getElementById('noOfferCard');
   const offerContent = document.getElementById('offerContent');
 
-  if (!tier) {
+  if (!state.offers.length) {
     noOfferCard.hidden = false;
     offerContent.hidden = true;
     updateStep2ContinueState();
@@ -132,196 +179,102 @@ function initStep2() {
 
   const select = document.getElementById('frequencySelect');
   select.innerHTML = '';
-  tier.frecuencias.forEach(key => {
+  state.offers.forEach(offer => {
     const opt = document.createElement('option');
-    opt.value = key;
-    opt.textContent = FREQUENCY_LABELS[key];
+    opt.value = offer.frequencyName;
+    opt.textContent = frequencyLabel(offer.frequencyName);
     select.appendChild(opt);
   });
 
-  document.getElementById('frequencyField').hidden = tier.frecuencias.length <= 1;
+  document.getElementById('frequencyField').hidden = state.offers.length <= 1;
 
-  state.frequency = tier.frecuencias.includes('Monthly') ? 'Monthly' : tier.frecuencias[0];
+  const monthlyOffer = state.offers.find(o => o.frequencyName.toLowerCase() === 'monthly');
+  state.frequency = monthlyOffer ? monthlyOffer.frequencyName : state.offers[0].frequencyName;
   select.value = state.frequency;
   state.selectedFeeCount = null;
   state.expandedFeeCount = null;
 
-  document.getElementById('feeSlider').max = tier.maxCuotas;
-
-  switchExperience('tarjetas');
-  renderAllExperiences();
+  updateSelectedOffer();
+  renderFeeCards();
   updateStep2ContinueState();
 }
 
-function switchExperience(name) {
-  state.activeExperience = name;
-  document.querySelectorAll('.exp-tab').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.exp === name);
-  });
-  EXPERIENCES.forEach(exp => {
-    document.getElementById('panel-' + exp).hidden = exp !== name;
-  });
+function updateSelectedOffer() {
+  state.selectedOffer = state.offers.find(o => o.frequencyName === state.frequency) || null;
 }
 
-function getPlans() {
-  const tier = state.matrixTier;
-  const plans = [];
-  for (let n = 1; n <= tier.maxCuotas; n++) {
-    plans.push(computeFeePlan(n, state.frequency, state.creditValue, tier.cuotasSinInteres));
-  }
-  return plans;
-}
-
-function onPlanClick(n, toggleExpand) {
-  state.selectedFeeCount = n;
-  if (toggleExpand) {
-    state.expandedFeeCount = state.expandedFeeCount === n ? null : n;
-  }
-  renderAllExperiences();
-  updateStep2ContinueState();
-}
-
-function feeDetailRowsHtml(plan) {
+function feeDetailRowsHtml(fee, noInterest) {
+  const unitAbbr = fee.interestPeriodAbbreviation || '';
   return `
     <div class="fee-detail-row">
       <span class="fee-detail-label">Interés <span class="info-icon">ⓘ</span></span>
       <span class="fee-detail-value">
-        <span class="primary-rate">${formatPercent(plan.interestRate)} M.V</span>
-        <span class="secondary-rate">${formatPercent(plan.effectiveAnnualRate)} E.A</span>
+        ${noInterest
+          ? '<span class="primary-rate">Sin intereses</span>'
+          : `<span class="primary-rate">${formatPercent(fee.interestRate)} ${unitAbbr}</span>
+             <span class="secondary-rate">${formatPercent(fee.effectiveAnnualRate)} E.A</span>`
+        }
       </span>
     </div>
     <div class="fee-detail-row">
       <span class="fee-detail-label">Aval <span class="info-icon">ⓘ</span></span>
       <span class="fee-detail-value">
-        <span class="primary-rate">${formatPercent(plan.assurancePercentage, 0)}</span>
+        <span class="primary-rate">${formatPercent(fee.assurancePercentage, 0)}</span>
       </span>
     </div>
   `;
 }
 
-function renderAllExperiences() {
-  const plans = getPlans();
-  const adjective = FREQUENCY_UNIT[state.frequency];
+function renderFeeCards() {
+  const offer = state.selectedOffer;
+  const listEl = document.getElementById('feeListTarjetas');
+  listEl.innerHTML = '';
+  if (!offer) return;
+
+  const adjective = frequencyUnit(offer.frequencyName);
   const adjectivePlural = adjective + 'es';
 
   document.getElementById('feesQuestion').textContent =
     `¿En cuántas cuotas ${adjectivePlural} quieres pagar?`;
 
-  renderTarjetas(plans, adjective, adjectivePlural);
-  renderTabla(plans);
-  renderDeslizador(plans, adjective, adjectivePlural);
-  renderPastillas(plans);
-}
-
-// Experiencia 1: Tarjetas (lista con acordeón de detalle)
-function renderTarjetas(plans, adjective, adjectivePlural) {
-  const listEl = document.getElementById('feeListTarjetas');
-  listEl.innerHTML = '';
-
-  plans.forEach(plan => {
-    const isSelected = state.selectedFeeCount === plan.fee;
-    const isExpanded = state.expandedFeeCount === plan.fee;
+  offer.fees.forEach(fee => {
+    const noInterest = fee.effectiveAnnualRate === 0;
+    const isSelected = state.selectedFeeCount === fee.fee;
+    const isExpanded = state.expandedFeeCount === fee.fee;
 
     const card = document.createElement('div');
     card.className = 'fee-card';
-    if (plan.noInterest) card.classList.add('no-interest');
+    if (noInterest) card.classList.add('no-interest');
     if (isSelected) card.classList.add('selected');
     if (isExpanded) card.classList.add('expanded');
 
-    const label = plan.fee === 1
+    const label = fee.fee === 1
       ? `1 Cuota ${adjective} de`
-      : `${plan.fee} Cuotas ${adjectivePlural} de`;
+      : `${fee.fee} Cuotas ${adjectivePlural} de`;
 
     card.innerHTML = `
       <div class="fee-card-top">
         <span class="fee-card-label">${label}</span>
-        <span class="fee-card-value">${formatCurrency(plan.totalFeeValue)}</span>
+        <span class="fee-card-value">${formatCurrency(fee.totalFeeValue)}</span>
       </div>
-      ${plan.noInterest ? '<span class="no-interest-badge">Sin intereses</span>' : ''}
+      ${noInterest ? '<span class="no-interest-badge">Sin intereses</span>' : ''}
     `;
 
     if (isExpanded) {
       const detail = document.createElement('div');
       detail.className = 'fee-detail';
-      detail.innerHTML = feeDetailRowsHtml(plan);
+      detail.innerHTML = feeDetailRowsHtml(fee, noInterest);
       card.appendChild(detail);
     }
 
-    card.addEventListener('click', () => onPlanClick(plan.fee, true));
+    card.addEventListener('click', () => {
+      state.selectedFeeCount = fee.fee;
+      state.expandedFeeCount = state.expandedFeeCount === fee.fee ? null : fee.fee;
+      renderFeeCards();
+      updateStep2ContinueState();
+    });
     listEl.appendChild(card);
   });
-}
-
-// Experiencia 2: Tabla comparativa
-function renderTabla(plans) {
-  const body = document.getElementById('feeTableBody');
-  body.innerHTML = '';
-
-  plans.forEach(plan => {
-    const row = document.createElement('tr');
-    row.className = 'fee-row';
-    if (state.selectedFeeCount === plan.fee) row.classList.add('selected');
-
-    const interestCell = plan.noInterest
-      ? '<span class="no-interest-text">Sin interés</span>'
-      : formatPercent(plan.interestRate);
-
-    row.innerHTML = `
-      <td>${plan.fee}</td>
-      <td>${formatCurrency(plan.totalFeeValue)}</td>
-      <td>${interestCell}</td>
-      <td>${formatCurrency(plan.totalFeeValue * plan.fee)}</td>
-    `;
-
-    row.addEventListener('click', () => onPlanClick(plan.fee, false));
-    body.appendChild(row);
-  });
-}
-
-// Experiencia 3: Deslizador
-function renderDeslizador(plans, adjective, adjectivePlural) {
-  const slider = document.getElementById('feeSlider');
-  const current = state.selectedFeeCount || 1;
-  slider.max = plans.length;
-  slider.value = current;
-
-  const plan = plans[current - 1];
-  const label = current === 1
-    ? `1 Cuota ${adjective} de ${formatCurrency(plan.totalFeeValue)}`
-    : `${current} Cuotas ${adjectivePlural} de ${formatCurrency(plan.totalFeeValue)}`;
-
-  document.getElementById('sliderSummary').innerHTML =
-    label + (plan.noInterest ? '<span class="no-interest-badge">Sin intereses</span>' : '');
-
-  document.getElementById('sliderScale').innerHTML =
-    `<span>1</span><span>${plans.length}</span>`;
-
-  document.getElementById('sliderDetail').innerHTML = feeDetailRowsHtml(plan);
-}
-
-// Experiencia 4: Pastillas
-function renderPastillas(plans) {
-  const chipsEl = document.getElementById('feeChips');
-  chipsEl.innerHTML = '';
-
-  plans.forEach(plan => {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'fee-chip';
-    if (plan.noInterest) chip.classList.add('no-interest');
-    if (state.selectedFeeCount === plan.fee) chip.classList.add('selected');
-    chip.textContent = plan.fee;
-    chip.addEventListener('click', () => onPlanClick(plan.fee, false));
-    chipsEl.appendChild(chip);
-  });
-
-  const detailEl = document.getElementById('chipDetail');
-  if (state.selectedFeeCount === null) {
-    detailEl.innerHTML = '<div class="chip-detail-empty">Elige una cuota para ver el detalle</div>';
-  } else {
-    const plan = plans[state.selectedFeeCount - 1];
-    detailEl.innerHTML = feeDetailRowsHtml(plan);
-  }
 }
 
 function updateStep2ContinueState() {
@@ -334,8 +287,44 @@ function updateOtpConfirmState() {
   document.getElementById('btnConfirmarCredito').disabled = !complete;
 }
 
-function startResendTimer() {
-  state.resendSecondsLeft = 36;
+async function enterStep3() {
+  state.otp = ['', '', '', '', '', ''];
+  otpBoxes.forEach(b => { b.value = ''; });
+  updateOtpConfirmState();
+  hideStep3Error();
+  await requestNewToken();
+  setTimeout(() => otpBoxes[0].focus(), 50);
+}
+
+async function requestNewToken() {
+  clearInterval(resendInterval);
+  hideStep3Error();
+  setResendLoading(true);
+  try {
+    const data = await requestCreditToken({
+      creditValue: state.creditValue,
+      storeId: state.storeId,
+      typeDocument: mappedDocumentType(),
+      idDocument: state.documento.numero,
+      source: mappedSource(),
+      creditOfferId: state.selectedOffer.creditOfferId,
+      fees: state.selectedFeeCount,
+      transactionId: state.transactionId
+    });
+    const seconds = (data.token && typeof data.token.remainingSeconds === 'number')
+      ? data.token.remainingSeconds
+      : (data.totalTime || 36);
+    startResendTimer(seconds);
+  } catch (err) {
+    showStep3Error(err.message);
+    startResendTimer(0);
+  } finally {
+    setResendLoading(false);
+  }
+}
+
+function startResendTimer(seconds) {
+  state.resendSecondsLeft = seconds || 0;
   updateResendButton();
   clearInterval(resendInterval);
   resendInterval = setInterval(() => {
@@ -351,8 +340,9 @@ function startResendTimer() {
 function updateResendButton() {
   const btn = document.getElementById('btnResend');
   if (state.resendSecondsLeft > 0) {
+    const m = Math.floor(state.resendSecondsLeft / 60);
     const s = String(state.resendSecondsLeft % 60).padStart(2, '0');
-    btn.textContent = `Solicitar nuevo código 0:${s}`;
+    btn.textContent = `Solicitar nuevo código ${m}:${s}`;
     btn.disabled = true;
     btn.classList.remove('enabled');
   } else {
@@ -363,38 +353,35 @@ function updateResendButton() {
 }
 
 // ---------- Paso 4: resumen ----------
-function generateReference() {
-  if (window.crypto && crypto.randomUUID) {
-    return crypto.randomUUID().split('-')[0].toUpperCase();
-  }
-  return Math.random().toString(36).slice(2, 10).toUpperCase();
-}
-
 function renderSummary() {
-  const tier = state.matrixTier;
-  const plan = computeFeePlan(state.selectedFeeCount, state.frequency, state.creditValue, tier.cuotasSinInteres);
-
-  document.getElementById('summaryFrequency').textContent = FREQUENCY_LABELS[state.frequency];
-  document.getElementById('summaryFeeCount').textContent = plan.fee;
-  document.getElementById('summaryFeeValue').textContent = formatCurrency(plan.totalFeeValue);
-  document.getElementById('summaryTotal').textContent = formatCurrency(plan.totalFeeValue * plan.fee);
-  document.getElementById('summaryRef').textContent = generateReference();
+  const result = state.lastCreateResult;
+  if (!result) return;
+  document.getElementById('summaryFrequency').textContent = frequencyLabel(state.frequency);
+  document.getElementById('summaryFeeCount').textContent = result.fees;
+  document.getElementById('summaryFeeValue').textContent = formatCurrency(result.totalFeeValue);
+  document.getElementById('summaryTotal').textContent = formatCurrency(result.totalPaymentValue);
+  document.getElementById('summaryRef').textContent = result.creditNumber ?? result.creditId;
 }
 
 // ---------- reset ----------
 function resetWizard() {
   state.documento = { tipo: 'C.C.', numero: '1128276552', fuente: '' };
   state.creditValue = 0;
-  state.matrixTier = null;
+  state.transactionId = null;
+  state.storeId = null;
+  state.offers = [];
+  state.frequency = null;
+  state.selectedOffer = null;
   state.selectedFeeCount = null;
   state.expandedFeeCount = null;
-  state.activeExperience = 'tarjetas';
   state.otp = ['', '', '', '', '', ''];
+  state.lastCreateResult = null;
 
   document.getElementById('tipoDocumento').value = 'C.C.';
   document.getElementById('numeroDocumento').value = '1128276552';
   document.getElementById('fuenteSelect').value = '';
   document.getElementById('valorCredito').value = '';
+  hideStep1Error();
   validateStep1();
 
   goToStep(1);
@@ -412,27 +399,15 @@ document.getElementById('btnVolverTienda').addEventListener('click', () => {
   alert('Esto te llevaría de vuelta a la tienda.');
 });
 
-document.getElementById('btnStep1Continuar').addEventListener('click', () => {
-  state.documento.tipo = document.getElementById('tipoDocumento').value;
-  state.documento.numero = document.getElementById('numeroDocumento').value.trim();
-  state.documento.fuente = document.getElementById('fuenteSelect').value;
-  goToStep(2);
-});
+document.getElementById('btnStep1Continuar').addEventListener('click', handleStep1Continue);
 
 document.getElementById('frequencySelect').addEventListener('change', (e) => {
   state.frequency = e.target.value;
   state.selectedFeeCount = null;
   state.expandedFeeCount = null;
-  renderAllExperiences();
+  updateSelectedOffer();
+  renderFeeCards();
   updateStep2ContinueState();
-});
-
-document.querySelectorAll('.exp-tab').forEach(btn => {
-  btn.addEventListener('click', () => switchExperience(btn.dataset.exp));
-});
-
-document.getElementById('feeSlider').addEventListener('input', (e) => {
-  onPlanClick(Number(e.target.value), false);
 });
 
 document.getElementById('btnStep2Volver').addEventListener('click', () => goToStep(1));
@@ -456,21 +431,42 @@ otpBoxes.forEach((box, idx) => {
 });
 
 document.getElementById('btnResend').addEventListener('click', () => {
-  if (state.resendSecondsLeft <= 0) startResendTimer();
+  if (state.resendSecondsLeft <= 0) requestNewToken();
 });
 
 document.getElementById('btnStep3Volver').addEventListener('click', () => goToStep(2));
 
-document.getElementById('btnConfirmarCredito').addEventListener('click', function () {
+document.getElementById('btnConfirmarCredito').addEventListener('click', async function () {
   if (state.otp.some(d => d === '')) return;
+  hideStep3Error();
   this.disabled = true;
   this.textContent = 'Confirmando...';
-  clearInterval(resendInterval);
-  setTimeout(() => {
-    this.disabled = false;
-    this.textContent = 'Confirmar crédito';
+  try {
+    const data = await createCredit({
+      typeDocument: mappedDocumentType(),
+      idDocument: state.documento.numero,
+      creditValue: state.creditValue,
+      fees: state.selectedFeeCount,
+      source: 1,
+      token: state.otp.join(''),
+      storeId: state.storeId,
+      userId: state.documento.numero,
+      seller: state.documento.numero,
+      userName: state.documento.numero,
+      authMethod: 1,
+      creditRiskLevel: '1',
+      creditOfferId: state.selectedOffer.creditOfferId,
+      transactionId: state.transactionId
+    });
+    state.lastCreateResult = data;
+    clearInterval(resendInterval);
     goToStep(4);
-  }, 900);
+  } catch (err) {
+    showStep3Error(err.message);
+  } finally {
+    this.textContent = 'Confirmar crédito';
+    updateOtpConfirmState();
+  }
 });
 
 document.getElementById('btnVolverTiendaFinal').addEventListener('click', resetWizard);

@@ -51,6 +51,8 @@
         <option value="luegopago">Luegopago</option>
       </select>
 
+      <div class="api-error" id="step1Error" hidden></div>
+
       <div class="step-actions">
         <button class="btn btn-secondary" id="btnVolverTienda">Volver a la tienda</button>
         <button class="btn btn-primary" id="btnStep1Continuar" disabled>Continuar</button>
@@ -87,44 +89,7 @@
 
         <div class="fees-question" id="feesQuestion">¿En cuántas cuotas quieres pagar?</div>
 
-        <div class="experience-tabs" id="experienceTabs">
-          <button type="button" class="exp-tab" data-exp="tarjetas">Tarjetas</button>
-          <button type="button" class="exp-tab" data-exp="tabla">Tabla</button>
-          <button type="button" class="exp-tab" data-exp="deslizador">Deslizador</button>
-          <button type="button" class="exp-tab" data-exp="pastillas">Pastillas</button>
-        </div>
-
-        <div class="experience-panel" id="panel-tarjetas">
-          <div class="fee-list" id="feeListTarjetas"></div>
-        </div>
-
-        <div class="experience-panel" id="panel-tabla">
-          <div class="fee-table-wrap">
-            <table class="fee-table">
-              <thead>
-                <tr>
-                  <th>Cuotas</th>
-                  <th>Valor cuota</th>
-                  <th>Interés</th>
-                  <th>Total a pagar</th>
-                </tr>
-              </thead>
-              <tbody id="feeTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="experience-panel" id="panel-deslizador">
-          <div class="slider-summary" id="sliderSummary"></div>
-          <input type="range" id="feeSlider" class="fee-slider" min="1" max="1" value="1" step="1">
-          <div class="slider-scale" id="sliderScale"></div>
-          <div class="slider-detail" id="sliderDetail"></div>
-        </div>
-
-        <div class="experience-panel" id="panel-pastillas">
-          <div class="fee-chips" id="feeChips"></div>
-          <div class="chip-detail" id="chipDetail"></div>
-        </div>
+        <div class="fee-list" id="feeListTarjetas"></div>
       </div>
 
       <div class="step-actions">
@@ -139,6 +104,8 @@
       <p class="otp-text">Ingresa el código que recibirás por <strong>WhatsApp</strong>.</p>
       <p class="otp-phone">+57*******309</p>
 
+      <div class="api-error" id="step3Error" hidden></div>
+
       <div class="otp-inputs" id="otpInputs">
         <input type="text" maxlength="1" class="otp-box" data-index="0" inputmode="numeric">
         <input type="text" maxlength="1" class="otp-box" data-index="1" inputmode="numeric">
@@ -148,7 +115,7 @@
         <input type="text" maxlength="1" class="otp-box" data-index="5" inputmode="numeric">
       </div>
 
-      <button class="btn btn-resend" id="btnResend" disabled>Solicitar nuevo código 0:36</button>
+      <button class="btn btn-resend" id="btnResend" disabled>Solicitar nuevo código</button>
 
       <div class="step-actions">
         <button class="btn btn-secondary" id="btnStep3Volver">Volver</button>
@@ -191,7 +158,8 @@
     </section>
   </div>
 
-  <script src="js/mockData.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
